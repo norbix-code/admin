@@ -172,12 +172,33 @@ export async function signInDeveloper(): Promise<Developer> {
     );
   }
   const anon = await request.newContext();
+  // A stack asks for the 6-digit e-mail code, as production does (gateway
+  // docs/tasks/account-code-verifies-email.md): a right password alone answers
+  // 401 CM-ERRORS-ACCOUNT-045 and "sends" a code. The stack's e-mail provider is
+  // Fake, so the code is read from the Hub's Development-only test mailbox and
+  // sent with the same e-mail and password. A stack without the code flow
+  // (STACK_SIGNIN_CODE=off) signs in on the first call.
   const signIn = await until('the developer sign-in', async () => {
-    const r = await call(anon, 'POST', `${env.hub}/auth`, {
+    const body = {
       provider: 'credentials',
       userName: env.user,
       password: env.pass,
-    });
+    };
+    let r = await call(anon, 'POST', `${env.hub}/auth`, body);
+    const status = (r.json.responseStatus ?? {}) as Json;
+    if (status.errorCode === 'CM-ERRORS-ACCOUNT-045') {
+      const mailbox = await call(
+        anon,
+        'GET',
+        `${env.hub}/account/test-grants/sign-in-code?email=${encodeURIComponent(env.user)}`,
+      );
+      const code = mailbox.json.code;
+      if (typeof code !== 'string') return null;
+      r = await call(anon, 'POST', `${env.hub}/auth`, {
+        ...body,
+        meta: { signInCode: code },
+      });
+    }
     return succeeded(r) && r.json.bearerToken ? r : null;
   });
   const bearer = String(signIn.json.bearerToken);
