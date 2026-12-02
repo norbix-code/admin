@@ -90,3 +90,18 @@ export async function apiBaseForProject(
   if (!template || sharedApiHostOf(template) !== ownApiHost()) return API_BASE;
   return projectApiBase(template, projectId) ?? API_BASE;
 }
+
+/**
+ * The API base (no version) a BROWSER is sent to for a project: its own host
+ * whenever the Hub announces per-project hosts, else API_BASE_URL.
+ *
+ * Unlike apiBaseForProject this does not keep an in-network API_BASE_URL
+ * (a Docker or private service name): the browser follows this address
+ * itself, and the sign-in cookie lives on the public project host.
+ */
+export async function publicApiBaseForProject(
+  projectId: string | null | undefined,
+): Promise<string> {
+  if (!projectId) return API_BASE;
+  return projectApiBase(await apiUrlTemplate(), projectId) ?? API_BASE;
+}

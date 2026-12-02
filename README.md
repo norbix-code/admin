@@ -91,6 +91,13 @@ This does two things for you:
   works from your portal.
 - E-mail links point to your portal: password reset, invitation, and the
   footer links of campaign emails (preferences, unsubscribe, view in web).
+- Social sign-in (Google, Apple, …) comes back to your portal. At each
+  provider, register this redirect address:
+  `https://<your portal>/auth/social/<provider>/callback` (for example
+  `https://admin.example.com/auth/social/google/callback`). This works once
+  the portal's address is saved: the environment's **Admin Portal URL**, or
+  for PROD the **Admin portal URL** above. The portal sends the user on to
+  Norbix. More in [`docs/social-sign-in.md`](./docs/social-sign-in.md).
 
 Done. Your users can sign in.
 
@@ -125,6 +132,7 @@ All docs: [`docs/`](./docs).
 | `app/` | The Next.js server: the page shell, the "not set up" page and the backend routes. |
 | `app/api/proxy/` | The proxy the browser calls; it forwards to Norbix. |
 | `app/api/bootstrap/` | Server-only data read with the API key. |
+| `app/auth/social/` | The social sign-in callback; it sends the user on to Norbix. |
 | `app/lib/` | Server helpers: settings check, project API address. |
 | `src/features/` | The screens: `auth` (sign-in, sign-up, password, passkeys, invitation), `profile`, `preferences`, `legal`, `dashboard`, and the optional `aiChat`. |
 | `src/components/` | Shared UI: buttons, form fields, layouts, icons. |

@@ -18,6 +18,10 @@
 //   PKCE: a code whose start carried `codeChallenge` is
 //        exchanged / finished only with the matching `codeVerifier`, else
 //        CM-ERRORS-MEMBERSHIP-058; a code started without one needs none
+//   GET|POST /v3/membership/auth/social/{provider}/callback/{project}/{env}
+//        → the provider callback the portal's /auth/social/{provider}/callback
+//        forwards to (307); records method, query and raw body in
+//        state.socialCallbacks
 //   POST /v3/membership/userauth/recovery/magic-link/consume → token
 //        "e2e-recovery-token" answers a recovery session once; anything else
 //        (or a second use) is CM-ERRORS-PASSKEY-016
@@ -58,6 +62,8 @@ const reset = (opts = {}) => {
     linkConflict: !!opts.linkConflict,
     // What the portal sent on the social routes (social sign-in spec).
     socialStarts: [],
+    // Provider callbacks forwarded by the portal (social callback spec).
+    socialCallbacks: [],
     socialExchanges: [],
     linkStarts: [],
     linkFinishes: [],
@@ -262,6 +268,30 @@ const server = createServer(async (req, res) => {
             errors: [{ errorCode: 'CM-ERRORS-NOTIFICATIONS-PREVIEW-002' }],
           },
         });
+  }
+
+  // ── the provider's callback on the project host (forwarded by the portal) ──
+  const callback =
+    /^\/v3\/membership\/auth\/social\/([a-z]+)\/callback\/([^/]+)\/([^/]+)$/.exec(
+      path,
+    );
+  if (callback) {
+    const body = await new Promise((resolve) => {
+      let data = '';
+      req.on('data', (c) => (data += c));
+      req.on('end', () => resolve(data));
+    });
+    state.socialCallbacks.push({
+      method: req.method,
+      provider: callback[1],
+      project: callback[2],
+      env: callback[3],
+      search: url.search,
+      contentType: req.headers['content-type'] ?? null,
+      body,
+    });
+    res.writeHead(200, { 'content-type': 'text/plain' });
+    return res.end('callback received');
   }
 
   // ── Hub /echo + public project config (no auth) ──
