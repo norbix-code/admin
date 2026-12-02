@@ -53,12 +53,37 @@ sign-in. Ask the project owner to add it to Allowed origins."); with no
 failure page, and for the other start refusals (049 / 050 / 053 / 059), it is
 a JSON answer on the API host's page.
 
-**At the provider**, register the callback
-`{API host}/v3/membership/auth/social/{provider}/callback/{projectId}`, where
-the API host is the one `/echo` reports. The gateway builds the provider's
-`redirect_uri` from that public address for the sign-in start and the link
-start (sent through the proxy) alike; a start opened on another host name
-hops once to it.
+## The redirect address at the provider
+
+**Register this redirect address at the provider:**
+
+```
+https://<your portal>/auth/social/<provider>/callback
+```
+
+for example `https://admin.example.com/auth/social/google/callback`.
+`<provider>` is one of `google`, `apple`, `facebook`, `microsoft`, `okta`,
+`github`, `x`.
+
+**Save your portal address in Norbix Cloud** (the environment's Admin Portal
+URL). When it is saved, Norbix tells the provider to come back to your portal.
+Without it, Norbix uses its own address
+(`{API host}/v3/membership/auth/social/{provider}/callback/{projectId}/{ENV}`),
+and you would have to register that one instead.
+
+So you only register your own domain at the provider, never a Norbix one.
+
+How it works: the provider sends the user to your portal's
+`/auth/social/<provider>/callback`. The portal answers with a redirect (307)
+to the project's own API host,
+`https://pr-<32 hex>.api.<domain>/v3/membership/auth/social/<provider>/callback/<PROJECT_ID>/<ENV>`,
+with the query unchanged. 307 keeps the method and the form, so Apple's
+form post arrives as a post. The browser makes that step itself, because the
+short-lived sign-in cookie is on the project host. The target comes only from
+the server's settings (`PROJECT_ID`, `ENV` — `PROD` when not set — and the
+Hub's project host, or `API_BASE_URL` when the install has none), never from
+the address the portal was opened at. Another provider name is a 404. Code:
+`app/auth/social/[provider]/callback/route.ts`.
 
 ## Passkey recovery link
 
