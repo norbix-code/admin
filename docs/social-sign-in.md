@@ -65,8 +65,8 @@ for example `https://admin.example.com/auth/social/google/callback`.
 `<provider>` is one of `google`, `apple`, `facebook`, `microsoft`, `okta`,
 `github`, `x`.
 
-**Save your portal address in Norbix Cloud** (the environment's Admin Portal
-URL). When it is saved, Norbix tells the provider to come back to your portal.
+**Save your portal address in Norbix Cloud**: the environment's Admin Portal
+URL (for PROD, the project's Admin portal URL is enough). When it is saved, Norbix tells the provider to come back to your portal.
 Without it, Norbix uses its own address
 (`{API host}/v3/membership/auth/social/{provider}/callback/{projectId}/{ENV}`),
 and you would have to register that one instead.
@@ -81,7 +81,9 @@ with the query unchanged. 307 keeps the method and the form, so Apple's
 form post arrives as a post. The browser makes that step itself, because the
 short-lived sign-in cookie is on the project host. The target comes only from
 the server's settings (`PROJECT_ID`, `ENV` — `PROD` when not set — and the
-Hub's project host, or `API_BASE_URL` when the install has none), never from
+Hub's project host, or `API_BASE_URL` when the install has none; an
+in-network `API_BASE_URL` is not used while the Hub announces project hosts,
+because the browser follows this step), never from
 the address the portal was opened at. Another provider name is a 404. Code:
 `app/auth/social/[provider]/callback/route.ts`.
 

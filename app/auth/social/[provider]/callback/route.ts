@@ -17,9 +17,11 @@
 // The target is built only from the server's settings (PROJECT_ID, ENV, the
 // Hub's apiUrlTemplate, API_BASE_URL) and the checked provider name — never
 // from the request's Host header. An install without per-project hosts uses
-// API_BASE_URL (app/lib/projectApi.ts).
+// API_BASE_URL (app/lib/projectApi.ts). The project host is used whenever the
+// Hub announces one, even when API_BASE_URL is an in-network address: the
+// browser follows this redirect, not the server.
 import { NextRequest } from 'next/server';
-import { apiBaseForProject } from '../../../../lib/projectApi';
+import { publicApiBaseForProject } from '../../../../lib/projectApi';
 import {
   notSetUpResponse,
   readyPortalSetup,
@@ -62,7 +64,7 @@ async function handle(
     );
   }
 
-  const base = await apiBaseForProject(setup.projectId);
+  const base = await publicApiBaseForProject(setup.projectId);
   const location =
     `${base}/v3/membership/auth/social/${provider}/callback/` +
     `${encodeURIComponent(setup.projectId)}/${env}` +

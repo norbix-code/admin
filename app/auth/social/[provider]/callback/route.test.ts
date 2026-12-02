@@ -147,6 +147,17 @@ describe('social callback on the portal', () => {
     expect(res.status).toBe(503);
   });
 
+  it('uses the project host even when API_BASE_URL is an in-network address', async () => {
+    const route = await load({ API_BASE_URL: 'http://api:5002' });
+    const res = await route.GET(
+      new NextRequest(`${PORTAL}/auth/social/okta/callback?code=1`),
+      params('okta'),
+    );
+    expect(res.headers.get('location')).toBe(
+      `https://${LABEL}.api.norbix.test/v3/membership/auth/social/okta/callback/${PROJECT}/PROD?code=1`,
+    );
+  });
+
   it('falls back to API_BASE_URL when the install has no project hosts', async () => {
     template = null;
     const route = await load({});

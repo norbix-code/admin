@@ -94,8 +94,10 @@ This does two things for you:
 - Social sign-in (Google, Apple, …) comes back to your portal. At each
   provider, register this redirect address:
   `https://<your portal>/auth/social/<provider>/callback` (for example
-  `https://admin.example.com/auth/social/google/callback`). The portal sends
-  the user on to Norbix. More in [`docs/social-sign-in.md`](./docs/social-sign-in.md).
+  `https://admin.example.com/auth/social/google/callback`). This works once
+  the portal's address is saved: the environment's **Admin Portal URL**, or
+  for PROD the **Admin portal URL** above. The portal sends the user on to
+  Norbix. More in [`docs/social-sign-in.md`](./docs/social-sign-in.md).
 
 Done. Your users can sign in.
 
