@@ -25,7 +25,7 @@ import { env, must, publicConfig, rows, until } from './stack-lib';
  * Two parts, in this order (serial):
  *
  *  1. No portal address saved — the redirect URI is the project host's
- *     callback `…/callback/{projectId}/{ENV}`; a refused returnUrl is a JSON
+ *     callback `…/callback/{projectId}/{ENV}` (a stack serves no project hosts; on a project host it is `…/callback/{ENV}`); a refused returnUrl is a JSON
  *     052 (no page to go to).
  *  2. The project's admin URL = the stack portal (ADMIN_URL). The redirect URI
  *     is `<ADMIN_URL>/auth/social/<provider>/callback`; a sign-in with no
