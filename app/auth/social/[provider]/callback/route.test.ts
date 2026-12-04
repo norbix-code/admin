@@ -91,7 +91,7 @@ describe('social callback on the portal', () => {
 
     expect(res.status).toBe(307);
     expect(res.headers.get('location')).toBe(
-      `https://${LABEL}.api.norbix.test/v3/membership/auth/social/google/callback/${PROJECT}/PROD${query}`,
+      `https://${LABEL}.api.norbix.test/v3/membership/auth/social/google/callback/PROD${query}`,
     );
     expect(res.headers.get('cache-control')).toBe('no-store');
     expect(res.headers.get('referrer-policy')).toBe('no-referrer');
@@ -110,7 +110,7 @@ describe('social callback on the portal', () => {
 
     expect(res.status).toBe(307);
     expect(res.headers.get('location')).toBe(
-      `https://${LABEL}.api.norbix.test/v3/membership/auth/social/apple/callback/${PROJECT}/PROD`,
+      `https://${LABEL}.api.norbix.test/v3/membership/auth/social/apple/callback/PROD`,
     );
   });
 
@@ -134,7 +134,7 @@ describe('social callback on the portal', () => {
       params('github'),
     );
     expect(res.headers.get('location')).toBe(
-      `https://${LABEL}.api.norbix.test/v3/membership/auth/social/github/callback/${PROJECT}/TEST?code=1`,
+      `https://${LABEL}.api.norbix.test/v3/membership/auth/social/github/callback/TEST?code=1`,
     );
   });
 
@@ -154,11 +154,11 @@ describe('social callback on the portal', () => {
       params('okta'),
     );
     expect(res.headers.get('location')).toBe(
-      `https://${LABEL}.api.norbix.test/v3/membership/auth/social/okta/callback/${PROJECT}/PROD?code=1`,
+      `https://${LABEL}.api.norbix.test/v3/membership/auth/social/okta/callback/PROD?code=1`,
     );
   });
 
-  it('falls back to API_BASE_URL when the install has no project hosts', async () => {
+  it('falls back to API_BASE_URL with the project in the path when the Hub announces no project hosts', async () => {
     template = null;
     const route = await load({});
     const res = await route.GET(

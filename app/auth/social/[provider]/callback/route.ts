@@ -1,7 +1,10 @@
 // The social sign-in provider's callback, on the portal's own address.
 //
 //   provider → https://<portal>/auth/social/<provider>/callback?code=…&state=…
-//            → 307 https://pr-<hex>.api.<domain>/v3/membership/auth/social/<provider>/callback/<projectId>/<ENV>?code=…&state=…
+//            → 307 https://pr-<hex>.api.<domain>/v3/membership/auth/social/<provider>/callback/<ENV>?code=…&state=…
+//              (no project hosts: <API_BASE_URL>/v3/membership/auth/social/<provider>/callback/<projectId>/<ENV>)
+//
+// The project host names the project, so the path carries only the environment (gateway, owner 2026-12-04).
 //
 // The customer registers only their own portal address at the provider
 // (Google, Apple, …). The gateway sends this address as `redirect_uri` when the
@@ -16,8 +19,10 @@
 //
 // The target is built only from the server's settings (PROJECT_ID, ENV, the
 // Hub's apiUrlTemplate, API_BASE_URL) and the checked provider name — never
-// from the request's Host header. An install without per-project hosts uses
-// API_BASE_URL (app/lib/projectApi.ts). The project host is used whenever the
+// from the request's Host header. Should the Hub announce no project-host
+// template (staging without its wildcard certificate, local stacks), the
+// target is API_BASE_URL with the project in the path, the old shape
+// (app/lib/projectApi.ts). The project host is used whenever the
 // Hub announces one, even when API_BASE_URL is an in-network address: the
 // browser follows this redirect, not the server.
 import { NextRequest } from 'next/server';
@@ -65,10 +70,14 @@ async function handle(
   }
 
   const base = await publicApiBaseForProject(setup.projectId);
-  const location =
-    `${base}/v3/membership/auth/social/${provider}/callback/` +
-    `${encodeURIComponent(setup.projectId)}/${env}` +
-    new URL(req.url).search;
+  const search = new URL(req.url).search; // kept exactly as it came
+  const callback = `${base}/v3/membership/auth/social/${provider}/callback`;
+  // On the project's own host the host names the project, so the path carries only the environment; an install
+  // without project hosts keeps the project in the path (the gateway serves both).
+  const onProjectHost = /^pr-[0-9a-f]{32}\./i.test(new URL(callback).hostname);
+  const location = onProjectHost
+    ? `${callback}/${env}${search}`
+    : `${callback}/${encodeURIComponent(setup.projectId)}/${env}${search}`;
 
   return new Response(null, {
     status: 307,

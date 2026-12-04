@@ -68,7 +68,7 @@ for example `https://admin.example.com/auth/social/google/callback`.
 **Save your portal address in Norbix Cloud**: the environment's Admin Portal
 URL (for PROD, the project's Admin portal URL is enough). When it is saved, Norbix tells the provider to come back to your portal.
 Without it, Norbix uses its own address
-(`{API host}/v3/membership/auth/social/{provider}/callback/{projectId}/{ENV}`),
+(`{project host}/v3/membership/auth/social/{provider}/callback/{ENV}` — the project host names the project; an install without project hosts uses `{API host}/…/callback/{projectId}/{ENV}`),
 and you would have to register that one instead.
 
 So you only register your own domain at the provider, never a Norbix one.
@@ -76,7 +76,7 @@ So you only register your own domain at the provider, never a Norbix one.
 How it works: the provider sends the user to your portal's
 `/auth/social/<provider>/callback`. The portal answers with a redirect (307)
 to the project's own API host,
-`https://pr-<32 hex>.api.<domain>/v3/membership/auth/social/<provider>/callback/<PROJECT_ID>/<ENV>`,
+`https://pr-<32 hex>.api.<domain>/v3/membership/auth/social/<provider>/callback/<ENV>`,
 with the query unchanged. 307 keeps the method and the form, so Apple's
 form post arrives as a post. The browser makes that step itself, because the
 short-lived sign-in cookie is on the project host. The target comes only from

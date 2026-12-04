@@ -18,7 +18,7 @@
 //   PKCE: a code whose start carried `codeChallenge` is
 //        exchanged / finished only with the matching `codeVerifier`, else
 //        CM-ERRORS-MEMBERSHIP-058; a code started without one needs none
-//   GET|POST /v3/membership/auth/social/{provider}/callback/{project}/{env}
+//   GET|POST /v3/membership/auth/social/{provider}/callback[/{project}]/{env}  (on a project host the host names the project)
 //        → the provider callback the portal's /auth/social/{provider}/callback
 //        forwards to (307); records method, query and raw body in
 //        state.socialCallbacks
@@ -272,7 +272,7 @@ const server = createServer(async (req, res) => {
 
   // ── the provider's callback on the project host (forwarded by the portal) ──
   const callback =
-    /^\/v3\/membership\/auth\/social\/([a-z]+)\/callback\/([^/]+)\/([^/]+)$/.exec(
+    /^\/v3\/membership\/auth\/social\/([a-z]+)\/callback\/(?:([^/]+)\/)?([^/]+)$/.exec(
       path,
     );
   if (callback) {
@@ -284,7 +284,7 @@ const server = createServer(async (req, res) => {
     state.socialCallbacks.push({
       method: req.method,
       provider: callback[1],
-      project: callback[2],
+      project: callback[2] ?? null,
       env: callback[3],
       search: url.search,
       contentType: req.headers['content-type'] ?? null,

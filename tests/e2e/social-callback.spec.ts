@@ -45,6 +45,7 @@ test('GET answers 307 to the project host callback with the query kept', async (
   });
   expect(res.status()).toBe(307);
   expect(res.headers()['location']).toBe(
+    // 127.0.0.1 is not a project host, so the project stays in the path.
     `${TARGET}/google/callback/pr_e2e/PROD${query}`,
   );
   expect(res.headers()['cache-control']).toBe('no-store');
