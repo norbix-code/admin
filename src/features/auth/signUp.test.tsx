@@ -87,6 +87,34 @@ describe('SignUp', () => {
     );
   });
 
+  it('shows "Send me news and offers" unticked, and leaves it out when not ticked', async () => {
+    open();
+    const box = screen.getByRole('checkbox', {
+      name: 'Send me news and offers',
+    }) as HTMLInputElement;
+    expect(box.checked).toBe(false);
+    fill('ana@example.com', 'Correct-Horse-9');
+    await waitFor(() => expect(gateway.calls).toHaveLength(1));
+    expect(gateway.calls[0]).not.toHaveProperty('marketingOptIn');
+  });
+
+  it('sends marketingOptIn: true when the box is ticked', async () => {
+    open();
+    fireEvent.click(
+      screen.getByRole('checkbox', { name: 'Send me news and offers' }),
+    );
+    fill('ana@example.com', 'Correct-Horse-9');
+    await waitFor(() =>
+      expect(gateway.calls).toEqual([
+        {
+          email: 'ana@example.com',
+          password: 'Correct-Horse-9',
+          marketingOptIn: true,
+        },
+      ]),
+    );
+  });
+
   it("does not send a password that breaks the project's rules", async () => {
     open();
     fill('ana@example.com', 'short');

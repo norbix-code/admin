@@ -5,7 +5,7 @@ import { AuthLayout } from '@/components/layouts';
 import { useAppSelector } from '@/app/hooks';
 import { selectProjectBranding } from '@/features/project/slice';
 import { Button, Alert, Spinner, TextField } from '@/components/ui';
-import { TextInputField } from '@/components/forms/fields';
+import { CheckboxField, TextInputField } from '@/components/forms/fields';
 import { requiredValidator } from '@/components/forms/validators';
 import { useFinishInvitationMutation } from '@/services/publicApi';
 import { ROUTES } from '@/routes';
@@ -54,6 +54,7 @@ export function InvitationFinish() {
     password: string;
     fullName: string;
     salutation: string;
+    marketingOptIn: boolean;
   }) => {
     const fullName = clean(values.fullName);
     const salutation = clean(values.salutation);
@@ -63,6 +64,8 @@ export function InvitationFinish() {
         password: values.password,
         ...(fullName ? { fullName } : {}),
         ...(salutation ? { salutation } : {}),
+        // Only a tick says yes; unticked is left out (marketing starts off).
+        ...(values.marketingOptIn ? { marketingOptIn: true } : {}),
       }).unwrap();
     } catch {
       /* surfaced via isError */
@@ -89,7 +92,12 @@ export function InvitationFinish() {
       ) : (
         <Form
           onSubmit={onSubmit}
-          initialValues={{ password: '', fullName: '', salutation: '' }}
+          initialValues={{
+            password: '',
+            fullName: '',
+            salutation: '',
+            marketingOptIn: false,
+          }}
         >
           {({ handleSubmit, submitting }) => (
             <form
@@ -131,6 +139,10 @@ export function InvitationFinish() {
                 label="Password"
                 autoComplete="new-password"
                 validate={requiredValidator}
+              />
+              <CheckboxField
+                name="marketingOptIn"
+                label="Send me news and offers"
               />
               <Button type="submit" block disabled={submitting || isLoading}>
                 {submitting || isLoading ? <Spinner /> : 'Create my account'}

@@ -5,7 +5,7 @@ import { AuthLayout } from '@/components/layouts';
 import { useAppSelector } from '@/app/hooks';
 import { selectProjectBranding } from '@/features/project/slice';
 import { Button, Alert, Spinner } from '@/components/ui';
-import { TextInputField } from '@/components/forms/fields';
+import { CheckboxField, TextInputField } from '@/components/forms/fields';
 import {
   composeValidators,
   emailValidator,
@@ -19,7 +19,19 @@ import type { ProjectConfig } from '@/types/projectConfig';
 interface SignUpValues {
   email: string;
   password: string;
+  marketingOptIn: boolean;
 }
+
+/**
+ * The register request plus `marketingOptIn`. The gateway takes the field, but
+ * `@norbix.ai/ts` 4.61 does not type it yet; remove this when the SDK ships it.
+ */
+type SignUpRequest = NonNullable<
+  Parameters<ReturnType<typeof useSaveEmailUserMutation>[0]>[0]
+> & {
+  /** True when the person ticked "Send me news and offers". Leave it out and the person starts with marketing off. */
+  marketingOptIn?: boolean;
+};
 
 /** The gateway's own words when it refuses, else a plain fallback. */
 export const signUpErrorMessage = (error: unknown): string => {
@@ -39,10 +51,13 @@ export function SignUp({ config }: { config: ProjectConfig }) {
 
   const onSubmit = async (values: SignUpValues) => {
     try {
-      await signUp({
+      const request: SignUpRequest = {
         email: values.email.trim(),
         password: values.password,
-      }).unwrap();
+        // Only a tick says yes; unticked is left out (marketing starts off).
+        ...(values.marketingOptIn ? { marketingOptIn: true } : {}),
+      };
+      await signUp(request).unwrap();
       setEmail(values.email.trim());
     } catch {
       /* shown from `error` */
@@ -63,7 +78,7 @@ export function SignUp({ config }: { config: ProjectConfig }) {
       ) : (
         <Form<SignUpValues>
           onSubmit={onSubmit}
-          initialValues={{ email: '', password: '' }}
+          initialValues={{ email: '', password: '', marketingOptIn: false }}
         >
           {({ handleSubmit, submitting }) => (
             <form
@@ -88,6 +103,10 @@ export function SignUp({ config }: { config: ProjectConfig }) {
                   requiredValidator,
                   passwordPolicyValidator(config.auth.passwordPolicy),
                 )}
+              />
+              <CheckboxField
+                name="marketingOptIn"
+                label="Send me news and offers"
               />
               <Button type="submit" block disabled={submitting || isLoading}>
                 {submitting || isLoading ? <Spinner /> : 'Create account'}

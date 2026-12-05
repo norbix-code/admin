@@ -116,6 +116,39 @@ describe('InvitationFinish', () => {
     );
   });
 
+  it('shows "Send me news and offers" unticked, and leaves it out when not ticked', async () => {
+    open('/sign-up/invitation#token=abc');
+    const box = screen.getByRole('checkbox', {
+      name: 'Send me news and offers',
+    }) as HTMLInputElement;
+    expect(box.checked).toBe(false);
+
+    fireEvent.change(screen.getByLabelText('Password'), {
+      target: { value: 'Happy-Tummy-2026!' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Create my account' }));
+
+    await waitFor(() => expect(finish.calls).toHaveLength(1));
+    expect(finish.calls[0]).not.toHaveProperty('marketingOptIn');
+  });
+
+  it('sends marketingOptIn: true when the box is ticked', async () => {
+    open('/sign-up/invitation#token=abc');
+    fireEvent.click(
+      screen.getByRole('checkbox', { name: 'Send me news and offers' }),
+    );
+    fireEvent.change(screen.getByLabelText('Password'), {
+      target: { value: 'Happy-Tummy-2026!' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Create my account' }));
+
+    await waitFor(() =>
+      expect(finish.calls).toEqual([
+        { token: 'abc', password: 'Happy-Tummy-2026!', marketingOptIn: true },
+      ]),
+    );
+  });
+
   it('without an e-mail in the link the page still works (older links)', () => {
     open('/sign-up/invitation#token=abc');
 

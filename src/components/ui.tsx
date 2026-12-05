@@ -97,6 +97,31 @@ export function TextField({
   );
 }
 
+// ── Checkbox ────────────────────────────────────────────────────────
+// A plain tick box with its words beside it. The tick takes the brand colour.
+export function Checkbox({
+  label,
+  className,
+  id,
+  ...rest
+}: Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> & { label: string }) {
+  const fieldId = id ?? rest.name;
+  return (
+    <label
+      htmlFor={fieldId}
+      className={cx('flex items-center gap-2 text-sm text-fg', className)}
+    >
+      <input
+        id={fieldId}
+        type="checkbox"
+        className="h-4 w-4 rounded-token-sm border-border-token accent-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+        {...rest}
+      />
+      {label}
+    </label>
+  );
+}
+
 // ── Select (Headless UI Listbox) ────────────────────────────────────
 export interface SelectOption<T extends string = string> {
   value: T;

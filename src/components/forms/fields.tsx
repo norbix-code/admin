@@ -16,7 +16,13 @@
 
 import { InputHTMLAttributes } from 'react';
 import { Field } from 'react-final-form';
-import { TextField, Toggle, Select, SelectOption } from '@/components/ui';
+import {
+  Checkbox,
+  TextField,
+  Toggle,
+  Select,
+  SelectOption,
+} from '@/components/ui';
 import type { FieldValidator } from './validators';
 import { shouldShowFieldError } from './meta';
 
@@ -74,6 +80,34 @@ export function ToggleField({
         <Toggle
           checked={!!input.checked}
           onChange={input.onChange}
+          disabled={disabled}
+          label={label}
+        />
+      )}
+    </Field>
+  );
+}
+
+// ── Checkbox (boolean) ──────────────────────────────────────────────
+export function CheckboxField({
+  name,
+  label,
+  disabled,
+}: {
+  name: string;
+  label: string;
+  disabled?: boolean;
+}) {
+  return (
+    <Field<boolean> name={name} type="checkbox">
+      {({ input }) => (
+        <Checkbox
+          id={name}
+          name={input.name}
+          checked={!!input.checked}
+          onChange={input.onChange}
+          onBlur={input.onBlur}
+          onFocus={input.onFocus}
           disabled={disabled}
           label={label}
         />

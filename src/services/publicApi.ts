@@ -94,6 +94,11 @@ export interface FinishInvitationBody {
   fullName?: string;
   /** Optional: how e-mails greet the user; empty keeps the admin's (or the name). */
   salutation?: string;
+  /**
+   * True when the person ticked "Send me news and offers". Leave it out and
+   * the person starts with marketing off.
+   */
+  marketingOptIn?: boolean;
 }
 
 export const { useGetLegalDocumentQuery, useFinishInvitationMutation } =
