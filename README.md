@@ -120,6 +120,9 @@ It is your copy, so everything. The usual things:
 - **Who may create an account.** The sign-up page (`/sign-up`) works when your
   project lets anyone sign up (Norbix Cloud → Membership → Authorization).
   Otherwise it shows the project's message, and people join by invitation.
+- **News and offers.** The sign-up and invitation pages have an unticked box,
+  "Send me news and offers". Only a tick turns marketing on. Leave it out and
+  the person starts with marketing off.
 - **Your own server code.** Add routes under `app/api/`. How the portal's
   backend works: [`docs/backend.md`](./docs/backend.md).
 
