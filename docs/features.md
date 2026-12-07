@@ -60,7 +60,7 @@ document.
 
 ```
 PUBLIC
-  /sign-in               → sign-in (password, social, passkey)
+  /sign-in               → sign-in (password, social, passkey; a second step with an e-mailed 6-digit code when the project asks for one)
   /sign-in/reset         → ask for a password reset e-mail
   /sign-in/reset/confirm → set a new password with the token from the e-mail
   /sign-up               → a visitor creates an account (when the project allows it)

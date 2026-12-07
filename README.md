@@ -112,6 +112,15 @@ It is your copy, so everything. The usual things:
   settings: [`docs/login-resolution.md`](./docs/login-resolution.md). Social
   sign-in and the passkey recovery link:
   [`docs/social-sign-in.md`](./docs/social-sign-in.md).
+- **A code by e-mail after the password.** When your project asks for one
+  (Norbix Cloud → Membership → Settings → Authentication → "Ask for an
+  e-mailed code after the password"), the sign-in page shows a second step:
+  "We sent a 6-digit code to a•••@example.com", a code field, "Send a new
+  code" and "Use a different account". Nothing to switch on in the portal. The
+  code works once and for 10 minutes; a new one is sent at most every 30
+  seconds; five wrong codes lock code sign-in for 30 minutes. The password
+  stays in the page's memory only until the code is typed. Code:
+  `src/features/auth/signInCode.ts` and `login.tsx`.
 - **Pages.** The screens are in `src/features/` and the routes in
   `src/App.tsx`. What each page does: [`docs/features.md`](./docs/features.md).
   To add a page: write the component in `src/features/<name>/`, add its path

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Form } from 'react-final-form';
 import { useNavigate, Link } from 'react-router-dom';
 import { AuthLayout } from '@/components/layouts';
@@ -20,6 +20,13 @@ import {
   passwordChangeRequiredOf,
   type PasswordChangeState,
 } from './passwordChange';
+import {
+  SIGN_IN_CODE_COPY,
+  cleanSignInCode,
+  readSignInCodeAnswer,
+  signInCodeIntro,
+  signInCodeValidator,
+} from './signInCode';
 import {
   apiHostRoot,
   socialButtons,
@@ -50,8 +57,33 @@ interface LoginFormValues {
   password: string;
 }
 
+interface CodeFormValues {
+  code: string;
+}
+
+/**
+ * The code view (signInCode.ts): the project e-mailed a 6-digit code after a
+ * right password. The user name and the password stay here, in this screen's
+ * own state, only until the code is typed — the same two go out again with it.
+ */
+interface PendingCode {
+  userName: string;
+  password: string;
+  /** The masked address; empty when the answer did not carry it. */
+  sentTo: string;
+  /** The gateway's own "a code was sent to …" sentence. */
+  sentMessage: string;
+  /** "A new code is on its way" after "Send a new code". */
+  notice?: string;
+  /** A wrong code, a lock, too many codes, cannot send. */
+  error?: string;
+}
+
 export function Login({ config }: { config: ProjectConfig }) {
-  const [login, { isLoading, isError }] = useLoginMutation();
+  const [login, { isLoading }] = useLoginMutation();
+  // A wrong password (or any failure that is not about the code step).
+  const [failed, setFailed] = useState(false);
+  const [pendingCode, setPendingCode] = useState<PendingCode | null>(null);
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
   const isAuthenticated = useAppSelector(selectIsAuthenticated);
@@ -79,38 +111,111 @@ export function Login({ config }: { config: ProjectConfig }) {
     }
   }, [isAuthenticated, navigate]);
 
-  const onSubmit = async (values: LoginFormValues) => {
-    try {
-      const res = await login({
-        provider: 'credentials',
-        userName: values.userName,
-        password: values.password,
-      }).unwrap();
-      if (res.bearerToken) {
-        if (passwordChangeRequiredOf(res)) {
-          next.current = {
-            to: ROUTES.SECURITY_PASSWORD,
-            state: { required: true, userName: values.userName },
-          };
-        }
-        // Navigate first, as useSignInAgain does: App re-keys the provider
-        // (and the router under it) on the new token, so this screen is
-        // re-mounted with a fresh `next` and its effect would go home. The
-        // target and its router state must already be in the history entry.
-        navigate(next.current.to, {
-          replace: true,
-          state: next.current.state,
-        });
-        dispatch(
-          signedIn({
-            token: res.bearerToken,
-            userId: res.userId ?? '',
-            loginName: values.userName,
-          }),
-        );
+  // The one sign-in call of this screen: password alone, or with the code.
+  const signIn = async (userName: string, password: string, code?: string) => {
+    const res = await login({
+      provider: 'credentials',
+      userName,
+      password,
+      ...(code ? { meta: { signInCode: code } } : {}),
+    }).unwrap();
+    if (res.bearerToken) {
+      if (passwordChangeRequiredOf(res)) {
+        next.current = {
+          to: ROUTES.SECURITY_PASSWORD,
+          state: { required: true, userName },
+        };
       }
-    } catch {
-      /* surfaced via isError */
+      // Navigate first, as useSignInAgain does: App re-keys the provider
+      // (and the router under it) on the new token, so this screen is
+      // re-mounted with a fresh `next` and its effect would go home. The
+      // target and its router state must already be in the history entry.
+      navigate(next.current.to, {
+        replace: true,
+        state: next.current.state,
+      });
+      dispatch(
+        signedIn({
+          token: res.bearerToken,
+          userId: res.userId ?? '',
+          loginName: userName,
+        }),
+      );
+    }
+  };
+
+  const onSubmit = async (values: LoginFormValues) => {
+    setFailed(false);
+    try {
+      await signIn(values.userName, values.password);
+    } catch (error) {
+      const answer = readSignInCodeAnswer(error);
+      if (answer?.kind === 'code-sent') {
+        setPendingCode({
+          userName: values.userName,
+          password: values.password,
+          sentTo: answer.sentTo,
+          sentMessage: answer.message,
+        });
+      } else if (answer) {
+        // Locked, too many codes, cannot send: the code view says why.
+        setPendingCode({
+          userName: values.userName,
+          password: values.password,
+          sentTo: '',
+          sentMessage: '',
+          error: answer.message,
+        });
+      } else {
+        setFailed(true);
+      }
+    }
+  };
+
+  const onSubmitCode = async (values: CodeFormValues) => {
+    if (!pendingCode) return;
+    setPendingCode({ ...pendingCode, notice: undefined, error: undefined });
+    try {
+      await signIn(
+        pendingCode.userName,
+        pendingCode.password,
+        cleanSignInCode(values.code),
+      );
+    } catch (error) {
+      const answer = readSignInCodeAnswer(error);
+      if (answer && answer.kind !== 'code-sent') {
+        setPendingCode({ ...pendingCode, notice: undefined, error: answer.message });
+      } else if (!answer) {
+        // Not about the code any more (the password changed, the network):
+        // back to the password form.
+        setPendingCode(null);
+        setFailed(true);
+      }
+    }
+  };
+
+  // "Send a new code" is the first request again: the same user name and
+  // password, no code. The gateway sends nothing new within 30 seconds.
+  const resendCode = async () => {
+    if (!pendingCode) return;
+    try {
+      await signIn(pendingCode.userName, pendingCode.password);
+    } catch (error) {
+      const answer = readSignInCodeAnswer(error);
+      if (answer?.kind === 'code-sent') {
+        setPendingCode({
+          ...pendingCode,
+          sentTo: answer.sentTo || pendingCode.sentTo,
+          sentMessage: answer.message || pendingCode.sentMessage,
+          notice: SIGN_IN_CODE_COPY.resent,
+          error: undefined,
+        });
+      } else if (answer) {
+        setPendingCode({ ...pendingCode, notice: undefined, error: answer.message });
+      } else {
+        setPendingCode(null);
+        setFailed(true);
+      }
     }
   };
 
@@ -133,6 +238,69 @@ export function Login({ config }: { config: ProjectConfig }) {
     );
   };
 
+  if (pendingCode) {
+    return (
+      <AuthLayout
+        brandName={config.branding.displayName}
+        logoUrl={config.branding.logoUrl}
+      >
+        <h2 className="mb-2 text-center text-xl font-semibold text-fg">
+          {SIGN_IN_CODE_COPY.title}
+        </h2>
+        {(pendingCode.sentTo || pendingCode.sentMessage || !pendingCode.error) && (
+          <p className="mb-4 text-center text-sm text-fg-muted">
+            {signInCodeIntro(pendingCode.sentTo, pendingCode.sentMessage)}
+          </p>
+        )}
+
+        {pendingCode.error && <Alert kind="error">{pendingCode.error}</Alert>}
+        {pendingCode.notice && <Alert kind="success">{pendingCode.notice}</Alert>}
+
+        <Form<CodeFormValues> onSubmit={onSubmitCode} initialValues={{ code: '' }}>
+          {({ handleSubmit, submitting }) => (
+            <form
+              onSubmit={handleSubmit}
+              className="mt-4 flex flex-col gap-4"
+              noValidate
+            >
+              <TextInputField
+                name="code"
+                label={SIGN_IN_CODE_COPY.codeLabel}
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                autoFocus
+                maxLength={7}
+                validate={signInCodeValidator}
+              />
+              <p className="text-xs text-fg-subtle">{SIGN_IN_CODE_COPY.hint}</p>
+              <Button type="submit" block disabled={submitting || isLoading}>
+                {submitting || isLoading ? <Spinner /> : SIGN_IN_CODE_COPY.submit}
+              </Button>
+            </form>
+          )}
+        </Form>
+
+        <div className="mt-6 flex justify-between text-sm">
+          <button
+            type="button"
+            className="text-brand hover:underline disabled:opacity-50"
+            disabled={isLoading}
+            onClick={() => void resendCode()}
+          >
+            {SIGN_IN_CODE_COPY.resend}
+          </button>
+          <button
+            type="button"
+            className="text-brand hover:underline"
+            onClick={() => setPendingCode(null)}
+          >
+            {SIGN_IN_CODE_COPY.back}
+          </button>
+        </div>
+      </AuthLayout>
+    );
+  }
+
   return (
     <AuthLayout
       brandName={config.branding.displayName}
@@ -142,7 +310,7 @@ export function Login({ config }: { config: ProjectConfig }) {
         Sign in to {config.branding.displayName}
       </h2>
 
-      {isError && <Alert kind="error">Invalid credentials.</Alert>}
+      {failed && <Alert kind="error">Invalid credentials.</Alert>}
 
       <Form<LoginFormValues>
         onSubmit={onSubmit}
