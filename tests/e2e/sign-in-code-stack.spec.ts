@@ -120,9 +120,9 @@ test('password → code view → wrong code → new code → the e-mailed code s
   ).toBeVisible();
   await expect(page.getByText('Invalid credentials.')).toHaveCount(0);
   await expect(
-    page.getByText(
-      /a 6-digit code to to•+@bookclub\.example|code was sent to to•+@bookclub\.example/,
-    ),
+    // The portal's own sentence with the masked address (`signInCode.sentTo`,
+    // @norbix.ai/react-redux 1.36.0+), not only the gateway's message.
+    page.getByText(/We sent a 6-digit code to to•+@bookclub\.example\./),
   ).toBeVisible();
   await expect(page.locator('input[name="password"]')).toHaveCount(0);
   expect(await allBrowserStorage(page)).not.toContain(PASSWORD);
