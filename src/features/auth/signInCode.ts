@@ -71,7 +71,9 @@ export type SignInCodeAnswer =
  * the code at all (a wrong password, the network) and the usual "Invalid
  * credentials" applies.
  */
-export function readSignInCodeAnswer(failure: unknown): SignInCodeAnswer | null {
+export function readSignInCodeAnswer(
+  failure: unknown,
+): SignInCodeAnswer | null {
   const error = (failure ?? {}) as Rejected;
   const codes = [
     error.code,
@@ -105,7 +107,10 @@ export function readSignInCodeAnswer(failure: unknown): SignInCodeAnswer | null 
  * Without it (an older `@norbix.ai/react-redux` drops it): the gateway's
  * sentence, which names the address; and only then the sentence with no address.
  */
-export const signInCodeIntro = (sentTo: string, gatewayMessage: string): string =>
+export const signInCodeIntro = (
+  sentTo: string,
+  gatewayMessage: string,
+): string =>
   sentTo
     ? SIGN_IN_CODE_COPY.intro(sentTo)
     : gatewayMessage || SIGN_IN_CODE_COPY.introNoAddress;

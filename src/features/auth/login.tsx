@@ -184,7 +184,11 @@ export function Login({ config }: { config: ProjectConfig }) {
     } catch (error) {
       const answer = readSignInCodeAnswer(error);
       if (answer && answer.kind !== 'code-sent') {
-        setPendingCode({ ...pendingCode, notice: undefined, error: answer.message });
+        setPendingCode({
+          ...pendingCode,
+          notice: undefined,
+          error: answer.message,
+        });
       } else if (!answer) {
         // Not about the code any more (the password changed, the network):
         // back to the password form.
@@ -211,7 +215,11 @@ export function Login({ config }: { config: ProjectConfig }) {
           error: undefined,
         });
       } else if (answer) {
-        setPendingCode({ ...pendingCode, notice: undefined, error: answer.message });
+        setPendingCode({
+          ...pendingCode,
+          notice: undefined,
+          error: answer.message,
+        });
       } else {
         setPendingCode(null);
         setFailed(true);
@@ -247,16 +255,23 @@ export function Login({ config }: { config: ProjectConfig }) {
         <h2 className="mb-2 text-center text-xl font-semibold text-fg">
           {SIGN_IN_CODE_COPY.title}
         </h2>
-        {(pendingCode.sentTo || pendingCode.sentMessage || !pendingCode.error) && (
+        {(pendingCode.sentTo ||
+          pendingCode.sentMessage ||
+          !pendingCode.error) && (
           <p className="mb-4 text-center text-sm text-fg-muted">
             {signInCodeIntro(pendingCode.sentTo, pendingCode.sentMessage)}
           </p>
         )}
 
         {pendingCode.error && <Alert kind="error">{pendingCode.error}</Alert>}
-        {pendingCode.notice && <Alert kind="success">{pendingCode.notice}</Alert>}
+        {pendingCode.notice && (
+          <Alert kind="success">{pendingCode.notice}</Alert>
+        )}
 
-        <Form<CodeFormValues> onSubmit={onSubmitCode} initialValues={{ code: '' }}>
+        <Form<CodeFormValues>
+          onSubmit={onSubmitCode}
+          initialValues={{ code: '' }}
+        >
           {({ handleSubmit, submitting }) => (
             <form
               onSubmit={handleSubmit}
@@ -274,7 +289,11 @@ export function Login({ config }: { config: ProjectConfig }) {
               />
               <p className="text-xs text-fg-subtle">{SIGN_IN_CODE_COPY.hint}</p>
               <Button type="submit" block disabled={submitting || isLoading}>
-                {submitting || isLoading ? <Spinner /> : SIGN_IN_CODE_COPY.submit}
+                {submitting || isLoading ? (
+                  <Spinner />
+                ) : (
+                  SIGN_IN_CODE_COPY.submit
+                )}
               </Button>
             </form>
           )}

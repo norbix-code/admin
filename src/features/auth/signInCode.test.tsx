@@ -3,7 +3,13 @@
 // (gateway docs/tasks/enduser-signin-email-code.md). The sign-in call is a
 // script of answers; what the screen shows and what it sends is under test.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { combineReducers, configureStore } from '@reduxjs/toolkit';
 import { Provider } from 'react-redux';
 import { MemoryRouter } from 'react-router-dom';
@@ -19,14 +25,18 @@ import {
   signInCodeValidator,
 } from './signInCode';
 
-type Answer = { ok: Record<string, unknown> } | { fail: Record<string, unknown> };
+type Answer =
+  | { ok: Record<string, unknown> }
+  | { fail: Record<string, unknown> };
 const calls = vi.hoisted(() => ({
   sent: [] as Record<string, unknown>[],
   answers: [] as unknown[],
 }));
 
 vi.mock('@/services/publicApi', () => ({
-  useGetLegalDocumentQuery: (kind: string) => ({ data: { kind, body: '', available: false } }),
+  useGetLegalDocumentQuery: (kind: string) => ({
+    data: { kind, body: '', available: false },
+  }),
 }));
 
 vi.mock('@/services/norbix', () => ({
@@ -37,7 +47,9 @@ vi.mock('@/services/norbix', () => ({
       return {
         unwrap: async () => {
           if (answer && 'ok' in answer) return answer.ok;
-          throw answer && 'fail' in answer ? answer.fail : new Error('no scripted answer');
+          throw answer && 'fail' in answer
+            ? answer.fail
+            : new Error('no scripted answer');
         },
       };
     },
@@ -62,21 +74,43 @@ const CONFIG = {
   links: {},
 } as ProjectConfig;
 
-const SENT = 'A sign-in code was sent to to•••@bookclub.example. Enter it to finish signing in.';
+const SENT =
+  'A sign-in code was sent to to•••@bookclub.example. Enter it to finish signing in.';
 // The rejected call as the published @norbix.ai/react-redux hands it over (no masked address) …
-const codeNeeded = { fail: { status: 401, code: 'CM-ERRORS-MEMBERSHIP-USERS-055', message: SENT, fieldErrors: [] } };
+const codeNeeded = {
+  fail: {
+    status: 401,
+    code: 'CM-ERRORS-MEMBERSHIP-USERS-055',
+    message: SENT,
+    fieldErrors: [],
+  },
+};
 // … and as the release with `signInCode` does.
 const codeNeededNew = {
-  fail: { ...codeNeeded.fail, signInCode: { kind: 'codeNeeded', method: 'EmailCode', sentTo: 'to•••@bookclub.example' } },
+  fail: {
+    ...codeNeeded.fail,
+    signInCode: {
+      kind: 'codeNeeded',
+      method: 'EmailCode',
+      sentTo: 'to•••@bookclub.example',
+    },
+  },
 };
 const refusal = (number: string, message: string) => ({
-  fail: { status: 401, code: `CM-ERRORS-MEMBERSHIP-USERS-${number}`, message, fieldErrors: [] },
+  fail: {
+    status: 401,
+    code: `CM-ERRORS-MEMBERSHIP-USERS-${number}`,
+    message,
+    fieldErrors: [],
+  },
 });
 
 let store: ReturnType<typeof configureStore>;
 
 const open = () => {
-  store = configureStore({ reducer: combineReducers({ auth, config, project }) });
+  store = configureStore({
+    reducer: combineReducers({ auth, config, project }),
+  });
   return render(
     <Provider store={store}>
       <MemoryRouter>
@@ -87,14 +121,22 @@ const open = () => {
 };
 
 const typePassword = async () => {
-  fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'tom.baker@bookclub.example' } });
-  fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'Rd9-quiet-Harbor-27' } });
+  fireEvent.change(screen.getByLabelText('Email'), {
+    target: { value: 'tom.baker@bookclub.example' },
+  });
+  fireEvent.change(screen.getByLabelText('Password'), {
+    target: { value: 'Rd9-quiet-Harbor-27' },
+  });
   fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
 };
 
 const typeCode = (code: string) => {
-  fireEvent.change(screen.getByLabelText(SIGN_IN_CODE_COPY.codeLabel), { target: { value: code } });
-  fireEvent.click(screen.getByRole('button', { name: SIGN_IN_CODE_COPY.submit }));
+  fireEvent.change(screen.getByLabelText(SIGN_IN_CODE_COPY.codeLabel), {
+    target: { value: code },
+  });
+  fireEvent.click(
+    screen.getByRole('button', { name: SIGN_IN_CODE_COPY.submit }),
+  );
 };
 
 beforeEach(() => {
@@ -106,12 +148,18 @@ afterEach(() => cleanup());
 
 describe('the code view of the sign-in screen', () => {
   it('a right password shows the code view; the code goes out with the same user name and password', async () => {
-    calls.answers.push(codeNeededNew, { ok: { bearerToken: 'h.p.s', userId: 'usr_1' } });
+    calls.answers.push(codeNeededNew, {
+      ok: { bearerToken: 'h.p.s', userId: 'usr_1' },
+    });
     open();
     await typePassword();
 
     await screen.findByText(SIGN_IN_CODE_COPY.title);
-    expect(screen.getByText('We sent a 6-digit code to to•••@bookclub.example. Enter it to finish signing in.')).toBeTruthy();
+    expect(
+      screen.getByText(
+        'We sent a 6-digit code to to•••@bookclub.example. Enter it to finish signing in.',
+      ),
+    ).toBeTruthy();
     expect(screen.queryByText('Invalid credentials.')).toBeNull();
     expect(screen.queryByLabelText('Password')).toBeNull();
 
@@ -119,7 +167,11 @@ describe('the code view of the sign-in screen', () => {
 
     await waitFor(() => expect(calls.sent).toHaveLength(2));
     expect(calls.sent).toEqual([
-      { provider: 'credentials', userName: 'tom.baker@bookclub.example', password: 'Rd9-quiet-Harbor-27' },
+      {
+        provider: 'credentials',
+        userName: 'tom.baker@bookclub.example',
+        password: 'Rd9-quiet-Harbor-27',
+      },
       {
         provider: 'credentials',
         userName: 'tom.baker@bookclub.example',
@@ -128,10 +180,14 @@ describe('the code view of the sign-in screen', () => {
       },
     ]);
     await waitFor(() =>
-      expect((store.getState() as { auth: { token?: string } }).auth.token).toBe('h.p.s'),
+      expect(
+        (store.getState() as { auth: { token?: string } }).auth.token,
+      ).toBe('h.p.s'),
     );
     // The password is nowhere in the store.
-    expect(JSON.stringify(store.getState())).not.toContain('Rd9-quiet-Harbor-27');
+    expect(JSON.stringify(store.getState())).not.toContain(
+      'Rd9-quiet-Harbor-27',
+    );
   });
 
   it('without the masked address the gateway sentence is shown as it comes', async () => {
@@ -143,18 +199,28 @@ describe('the code view of the sign-in screen', () => {
   });
 
   it('a wrong code stays on the code view and says so; nothing is sent for fewer than six digits', async () => {
-    calls.answers.push(codeNeeded, refusal('056', 'The sign-in code is wrong or no longer valid. Check the latest e-mail, or ask for a new code.'));
+    calls.answers.push(
+      codeNeeded,
+      refusal(
+        '056',
+        'The sign-in code is wrong or no longer valid. Check the latest e-mail, or ask for a new code.',
+      ),
+    );
     open();
     await typePassword();
     await screen.findByText(SIGN_IN_CODE_COPY.title);
 
     typeCode('123');
-    expect(await screen.findByText('Enter the 6 digits of the code')).toBeTruthy();
+    expect(
+      await screen.findByText('Enter the 6 digits of the code'),
+    ).toBeTruthy();
     expect(calls.sent).toHaveLength(1);
 
     typeCode('654321');
     expect(
-      await screen.findByText('The sign-in code is wrong or no longer valid. Check the latest e-mail, or ask for a new code.'),
+      await screen.findByText(
+        'The sign-in code is wrong or no longer valid. Check the latest e-mail, or ask for a new code.',
+      ),
     ).toBeTruthy();
     expect(screen.getByLabelText(SIGN_IN_CODE_COPY.codeLabel)).toBeTruthy();
   });
@@ -163,14 +229,22 @@ describe('the code view of the sign-in screen', () => {
     calls.answers.push(
       codeNeeded,
       codeNeeded,
-      refusal('058', 'Too many sign-in codes were requested. Try again in 30 minutes.'),
-      refusal('057', 'Too many wrong codes. Sign-in with a code is locked for 30 minutes.'),
+      refusal(
+        '058',
+        'Too many sign-in codes were requested. Try again in 30 minutes.',
+      ),
+      refusal(
+        '057',
+        'Too many wrong codes. Sign-in with a code is locked for 30 minutes.',
+      ),
     );
     open();
     await typePassword();
     await screen.findByText(SIGN_IN_CODE_COPY.title);
 
-    fireEvent.click(screen.getByRole('button', { name: SIGN_IN_CODE_COPY.resend }));
+    fireEvent.click(
+      screen.getByRole('button', { name: SIGN_IN_CODE_COPY.resend }),
+    );
     expect(await screen.findByText(SIGN_IN_CODE_COPY.resent)).toBeTruthy();
     expect(calls.sent[1]).toEqual({
       provider: 'credentials',
@@ -178,12 +252,22 @@ describe('the code view of the sign-in screen', () => {
       password: 'Rd9-quiet-Harbor-27',
     });
 
-    fireEvent.click(screen.getByRole('button', { name: SIGN_IN_CODE_COPY.resend }));
-    expect(await screen.findByText('Too many sign-in codes were requested. Try again in 30 minutes.')).toBeTruthy();
+    fireEvent.click(
+      screen.getByRole('button', { name: SIGN_IN_CODE_COPY.resend }),
+    );
+    expect(
+      await screen.findByText(
+        'Too many sign-in codes were requested. Try again in 30 minutes.',
+      ),
+    ).toBeTruthy();
     expect(screen.queryByText(SIGN_IN_CODE_COPY.resent)).toBeNull();
 
     typeCode('111111');
-    expect(await screen.findByText('Too many wrong codes. Sign-in with a code is locked for 30 minutes.')).toBeTruthy();
+    expect(
+      await screen.findByText(
+        'Too many wrong codes. Sign-in with a code is locked for 30 minutes.',
+      ),
+    ).toBeTruthy();
   });
 
   it('"Use a different account" goes back to an empty password form', async () => {
@@ -192,14 +276,25 @@ describe('the code view of the sign-in screen', () => {
     await typePassword();
     await screen.findByText(SIGN_IN_CODE_COPY.title);
 
-    fireEvent.click(screen.getByRole('button', { name: SIGN_IN_CODE_COPY.back }));
+    fireEvent.click(
+      screen.getByRole('button', { name: SIGN_IN_CODE_COPY.back }),
+    );
 
-    expect((screen.getByLabelText('Password') as HTMLInputElement).value).toBe('');
+    expect((screen.getByLabelText('Password') as HTMLInputElement).value).toBe(
+      '',
+    );
     expect(screen.queryByText(SIGN_IN_CODE_COPY.title)).toBeNull();
   });
 
   it('a wrong password still says "Invalid credentials."', async () => {
-    calls.answers.push({ fail: { status: 401, code: 'Unauthorized', message: 'Invalid Username or Password', fieldErrors: [] } });
+    calls.answers.push({
+      fail: {
+        status: 401,
+        code: 'Unauthorized',
+        message: 'Invalid Username or Password',
+        fieldErrors: [],
+      },
+    });
     open();
     await typePassword();
 
@@ -215,15 +310,30 @@ describe('signInCode helpers', () => {
       sentTo: 'to•••@bookclub.example',
       message: SENT,
     });
-    expect(readSignInCodeAnswer(codeNeeded.fail)).toEqual({ kind: 'code-sent', sentTo: '', message: SENT });
-    expect(readSignInCodeAnswer(refusal('056', 'Wrong.').fail)).toEqual({ kind: 'wrong-code', message: 'Wrong.' });
-    expect(readSignInCodeAnswer(refusal('057', 'Locked.').fail)).toEqual({ kind: 'stopped', message: 'Locked.' });
-    expect(readSignInCodeAnswer(refusal('058', 'Too many.').fail)).toEqual({ kind: 'stopped', message: 'Too many.' });
+    expect(readSignInCodeAnswer(codeNeeded.fail)).toEqual({
+      kind: 'code-sent',
+      sentTo: '',
+      message: SENT,
+    });
+    expect(readSignInCodeAnswer(refusal('056', 'Wrong.').fail)).toEqual({
+      kind: 'wrong-code',
+      message: 'Wrong.',
+    });
+    expect(readSignInCodeAnswer(refusal('057', 'Locked.').fail)).toEqual({
+      kind: 'stopped',
+      message: 'Locked.',
+    });
+    expect(readSignInCodeAnswer(refusal('058', 'Too many.').fail)).toEqual({
+      kind: 'stopped',
+      message: 'Too many.',
+    });
     expect(readSignInCodeAnswer(refusal('059', '').fail)).toEqual({
       kind: 'stopped',
       message: 'The sign-in code could not be sent. Try again later.',
     });
-    expect(readSignInCodeAnswer({ status: 401, code: 'Unauthorized' })).toBeNull();
+    expect(
+      readSignInCodeAnswer({ status: 401, code: 'Unauthorized' }),
+    ).toBeNull();
     expect(readSignInCodeAnswer(undefined)).toBeNull();
   });
 
