@@ -27,7 +27,8 @@ jobs:
           tags: norbix/admin:ci
 
       - name: Trivy image scan
-        uses: aquasecurity/trivy-action@0.28.0
+        # By commit: older versions of this action were tampered with in March 2026 (GHSA-69fq-xp46-6x23).
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: norbix/admin:ci
           format: table
