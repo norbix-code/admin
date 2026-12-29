@@ -98,11 +98,14 @@ function ProfileForm({
           {isError && (
             <Alert kind="error">Could not save profile. Please retry.</Alert>
           )}
-          {/* Editing again clears any prior success/error banner. */}
+          {/* Editing again clears any prior success/error banner. After a save
+              the profile is read again and the form takes the saved values as
+              its baseline: its values change, but the form is pristine, so that
+              is not an edit and the banner stays. */}
           <FormSpy<Editable>
-            subscription={{ values: true }}
-            onChange={() => {
-              if (isSuccess || isError) reset();
+            subscription={{ values: true, pristine: true }}
+            onChange={(state) => {
+              if (!state.pristine && (isSuccess || isError)) reset();
             }}
           />
           <form
