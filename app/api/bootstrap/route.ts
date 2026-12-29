@@ -35,6 +35,37 @@ interface BootstrapResponse {
   warnings: string[];
 }
 
+// The SDK's type does not name the topics yet.
+type StructureWithTopics = Awaited<
+  ReturnType<
+    ReturnType<
+      typeof serviceClient
+    >['hub']['account']['getAdminPortalStructure']
+  >
+> & { notificationSettings?: unknown };
+
+/**
+ * The project's message topics. The service user's role, Admin Portal Manager,
+ * may read the portal structure and nothing else, so they are read there. A
+ * Norbix that does not send them in the structure yet has them on the project,
+ * which takes a role that may read the project's settings.
+ */
+async function readTopics(
+  client: ReturnType<typeof serviceClient>,
+  projectId: string,
+): Promise<unknown | null> {
+  try {
+    const structure = (await client.hub.account.getAdminPortalStructure({
+      projectId,
+    })) as StructureWithTopics;
+    if (structure.notificationSettings) return structure.notificationSettings;
+  } catch {
+    /* read the project instead */
+  }
+  const projectResp = await client.hub.account.getProject({ projectId });
+  return projectResp.item?.notificationSettings ?? null;
+}
+
 export async function GET(): Promise<Response> {
   const setup = readyPortalSetup();
   if (!setup) return notSetUpResponse();
@@ -75,11 +106,9 @@ export async function GET(): Promise<Response> {
   }
 
   try {
-    // The marketing-preference STRUCTURE rides on the project read model
-    // (NotificationSettings). We return only the catalog, never any user's
-    // values.
-    const projectResp = await client.hub.account.getProject({ projectId });
-    out.marketingPreferences = projectResp.item?.notificationSettings ?? null;
+    // The marketing-preference STRUCTURE (channels, groups, tags). We return
+    // only the catalog, never any user's values.
+    out.marketingPreferences = await readTopics(client, projectId);
   } catch {
     warnings.push('preferences-unavailable');
   }

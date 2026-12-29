@@ -53,8 +53,11 @@ The reverse proxy (`/api/proxy/*`) forwards only the user's JWT — never the ke
 It degrades gracefully: when one read fails, the others still come back and
 `warnings` says what is missing. The backend fetches the catalogs with the SDK
 (`@norbix.ai/ts`) authenticated by the key: `hub.membership.getRoles`,
-`hub.account.getProject` (→ `notificationSettings`), and
-`api.public.getPublicProjectConfig` for brand/auth.
+`hub.account.getAdminPortalStructure` (→ `notificationSettings`; the
+**Admin Portal Manager** role may read it), and
+`api.public.getPublicProjectConfig` for brand/auth. When the structure holds no
+topics the backend asks `hub.account.getProject`, which that role alone may not
+read.
 
 The project is always the configured one. A `projectId` in the query is not
 read.
