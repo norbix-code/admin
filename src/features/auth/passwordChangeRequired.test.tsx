@@ -33,10 +33,6 @@ const api = vi.hoisted(() => ({
   changeError: new Error('400') as unknown,
 }));
 
-vi.mock('@/services/publicApi', () => ({
-  useGetLegalDocumentQuery: () => ({ data: { available: false } }),
-}));
-
 vi.mock('@/services/norbix', () => ({
   useLoginMutation: () => [
     (body: unknown) => {

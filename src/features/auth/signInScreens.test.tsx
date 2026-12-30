@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // F38 — the sign-in screens: no empty "or continue with" when the browser has
-// no WebAuthn, Terms / Privacy links filled from the published legal docs, and
-// the reset form says "sent" only when the call succeeded.
+// no WebAuthn, Terms / Privacy links only when the portal's config names them,
+// and the reset form says "sent" only when the call succeeded.
 //
 // The data hooks are mocked: RTK Query cannot fetch under jsdom here (its
 // AbortSignal is not the one Node's Request accepts), and the screens' own
@@ -16,16 +16,7 @@ import config from '@/config/slice';
 import project from '@/features/project/slice';
 import type { ProjectConfig } from '@/types/projectConfig';
 
-const legal = vi.hoisted(() => ({
-  available: { terms: false, privacy: false } as Record<string, boolean>,
-}));
 const reset = vi.hoisted(() => ({ fails: false }));
-
-vi.mock('@/services/publicApi', () => ({
-  useGetLegalDocumentQuery: (kind: 'terms' | 'privacy') => ({
-    data: { kind, body: '', available: legal.available[kind] },
-  }),
-}));
 
 vi.mock('@/services/norbix', async () => {
   const { useState } = await import('react');
@@ -78,7 +69,6 @@ const renderWith = (ui: React.ReactElement) =>
 
 afterEach(() => {
   cleanup();
-  legal.available = { terms: false, privacy: false };
   reset.fails = false;
 });
 
@@ -89,16 +79,13 @@ describe('Login', () => {
     expect(screen.queryByText('or continue with')).toBeNull();
   });
 
-  it('links the published Terms page and leaves out an unpublished Privacy page', () => {
-    legal.available = { terms: true, privacy: false };
+  it('shows no Terms / Privacy link when the config names none', () => {
     renderWith(<Login config={CONFIG} />);
-    const terms = screen.getByRole('link', { name: 'Terms' });
-    expect(terms.getAttribute('href')).toBe('/legal/terms');
+    expect(screen.queryByRole('link', { name: 'Terms' })).toBeNull();
     expect(screen.queryByRole('link', { name: 'Privacy' })).toBeNull();
   });
 
-  it('a link set in the project config wins', () => {
-    legal.available = { terms: true, privacy: true };
+  it('links only what the project config names', () => {
     renderWith(
       <Login
         config={{ ...CONFIG, links: { privacyUrl: 'https://x.test/p' } }}
@@ -107,6 +94,7 @@ describe('Login', () => {
     expect(
       screen.getByRole('link', { name: 'Privacy' }).getAttribute('href'),
     ).toBe('https://x.test/p');
+    expect(screen.queryByRole('link', { name: 'Terms' })).toBeNull();
   });
 });
 

@@ -1,6 +1,5 @@
-// Public (unauthenticated) endpoints: the published legal documents and the
-// invitation finish. Calls go through the portal's proxy, like everything
-// else.
+// Public (unauthenticated) endpoints: the invitation finish. Calls go through
+// the portal's proxy, like everything else.
 
 import {
   createApi,
@@ -13,7 +12,6 @@ import { resolveProjectId, setProjectHeaders } from '@/config/project';
 import { selectApiRoot } from '@/config/slice';
 import { selectSelectedProjectId } from '@/features/project/slice';
 import type { RootState } from '@/app/store';
-import type { LegalDocument } from '@/types/user';
 
 const dynamicBaseQuery: BaseQueryFn<
   string | FetchArgs,
@@ -52,23 +50,6 @@ export const publicApi = createApi({
   reducerPath: 'publicApi',
   baseQuery: dynamicBaseQuery,
   endpoints: (builder) => ({
-    getLegalDocument: builder.query<LegalDocument, 'terms' | 'privacy'>({
-      query: (kind) => ({
-        url: `/public/projects/{projectId}/legal/${kind}`,
-        method: 'GET',
-      }),
-      // Normalize: the endpoint returns { kind, title?, body, available }.
-      transformResponse: (
-        r: Partial<LegalDocument>,
-        _meta,
-        kind: 'terms' | 'privacy',
-      ): LegalDocument => ({
-        kind,
-        title: r.title,
-        body: r.body ?? '',
-        available: r.available ?? false,
-      }),
-    }),
     // An invited user finishes registration:
     // POST /membership/auth/invitation/finish — anonymous, the one-time token
     // is the proof and goes only in the body. Hand-written until the SDK
@@ -101,5 +82,4 @@ export interface FinishInvitationBody {
   marketingOptIn?: boolean;
 }
 
-export const { useGetLegalDocumentQuery, useFinishInvitationMutation } =
-  publicApi;
+export const { useFinishInvitationMutation } = publicApi;

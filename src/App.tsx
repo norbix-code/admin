@@ -34,7 +34,6 @@ import { SecurityOverview } from '@/features/auth/security';
 import { PasswordChangeRequired } from '@/features/auth/passwordChangeRequired';
 import { Profile } from '@/features/profile/profile';
 import { Preferences } from '@/features/preferences/preferences';
-import { LegalDocumentPage } from '@/features/legal/legal';
 import {
   EmailPreferencesPage,
   EmailUnsubscribePage,
@@ -180,23 +179,6 @@ export default function App() {
           <Route
             path={ROUTES.EMAIL_PREVIEW_TEST}
             element={<PreviewModeNotice kind="preview" />}
-          />
-          <Route
-            path={ROUTES.LEGAL_TERMS}
-            element={<LegalDocumentPage kind="terms" />}
-          />
-          <Route
-            path={ROUTES.LEGAL_PRIVACY}
-            element={<LegalDocumentPage kind="privacy" />}
-          />
-          {/* Short public aliases → canonical /legal/* routes. */}
-          <Route
-            path={ROUTES.TERMS_ALIAS}
-            element={<Navigate to={ROUTES.LEGAL_TERMS} replace />}
-          />
-          <Route
-            path={ROUTES.POLICIES_ALIAS}
-            element={<Navigate to={ROUTES.LEGAL_PRIVACY} replace />}
           />
 
           {/* Authed */}

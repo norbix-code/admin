@@ -48,14 +48,6 @@ with the service-user key; when that read fails only the global switch shows.
 
 Screen: `/preferences`.
 
-## 4. Legal pages
-
-The project's published terms and privacy policy, readable with **no
-sign-in** at `/legal/terms` and `/legal/privacy` (short aliases `/terms` and
-`/policies`). The addresses are stable, so they can be used in app-store
-listings. The sign-in screen links them when the project published the
-document.
-
 ## Route map
 
 ```
@@ -70,8 +62,6 @@ PUBLIC
   /notifications/emails/preview?hash=…     → "View in web" of one sent email (no sign-in)
   /oauth/callback        → social sign-in return, account link return,
                            passkey recovery link
-  /legal/terms           → published terms
-  /legal/privacy         → published privacy policy
 
 SIGNED IN (anything else redirects to /sign-in)
   /                      → home: cards linking to the pages below

@@ -138,7 +138,6 @@ export const {
   useListPasskeysQuery,
   useRenamePasskeyMutation,
   useRevokePasskeyMutation,
-  // public (unauthenticated) project bootstrap: brand + auth options + legal
+  // public (unauthenticated) project bootstrap: brand + auth options
   useGetPublicProjectConfigQuery,
-  useGetPublicProjectLegalQuery,
 } = norbixApi;

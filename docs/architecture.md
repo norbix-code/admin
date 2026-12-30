@@ -54,7 +54,6 @@ ready-made portal for the common things:
 - **Profile / contact info** — edit `UserDto` profile fields.
 - **Marketing preferences** — which marketing and transactional messages they
   want to receive.
-- **Legal pages** — read the project's public terms & policies.
 
 It also gives the project a public, hostable **terms & policies** page. The
 developer authors policies in Norbix and publishes them; the resulting public

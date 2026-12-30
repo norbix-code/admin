@@ -71,17 +71,16 @@ gateway adds or changes an endpoint:
    it in `hooks/index.ts`. Try it in the portal with the pack + install above.
 3. Release the SDK(s), then raise the version range here (see above).
 
-> The **Admin-Portal public endpoints** (`GET /public/projects/{id}/config` and
-> `.../legal/{kind}`) already ship as `norbix.api.public.config(...)` /
-> `.legal(...)`, surfaced as the `useGetPublicProjectConfigQuery` /
-> `useGetPublicProjectLegalQuery` hooks. They use the `unauthenticated` transport
-> scope (no bearer token) since they run before sign-in.
+> The **Admin-Portal public endpoint** (`GET /public/projects/{id}/config`)
+> already ships as `norbix.api.public.getPublicProjectConfig(...)`, surfaced as
+> the `useGetPublicProjectConfigQuery` hook. It uses the `unauthenticated`
+> transport scope (no bearer token) since it runs before sign-in.
 
 ## What the portal still calls by hand
 
 Almost everything goes through the SDK hooks in `src/services/norbix.ts`
 (sign-in, sign-up, profile, preferences, password change and reset, passkeys,
 e-mail verification). The few calls the SDK does not have yet live in
-`src/services/publicApi.ts` (the invitation finish and the legal documents)
+`src/services/publicApi.ts` (the invitation finish)
 and `src/services/portalApi.ts`. When the SDK gets them, move the screen to
 the SDK hook and delete the hand-written call.

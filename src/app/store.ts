@@ -44,7 +44,7 @@ import { rtkQueryErrorLogger } from '@/app/middlewares/errorCatching';
 // ── combine all reducers ────────────────────────────────────────────
 // Data-plane endpoints (sign-in, sign-out, profile, preferences, passkeys) come
 // from the Norbix SDK slice `norbixApi` (@norbix.ai/react-redux). `hub`
-// (/echo), `publicApi` (legal documents, invitation), `portalApi` (the
+// (/echo), `publicApi` (the invitation finish), `portalApi` (the
 // portal's own backend) and `api` (the end-user AI chat) are small slices of
 // this app.
 const reducers = combineReducers({

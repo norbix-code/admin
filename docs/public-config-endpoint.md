@@ -40,13 +40,6 @@ A field that is missing (a project with no password flow, an older gateway)
 keeps the portal's defaults: **email** sign-in and a **minLength-6** password
 policy. The code is `loadProjectConfig` in `src/config/projectConfig.ts`.
 
-## Legal documents
-
-`GET /{version}/public/projects/{id}/legal/{terms|privacy}` returns a document
-once the project has written it (Norbix Cloud → Project Settings → Admin
-Portal → Legal documents). Not written → `available: false`. The portal shows
-them at `/legal/terms` and `/legal/privacy`.
-
 ## Social sign-in
 
 A social button is just a link the gateway owns. The portal sends the browser
