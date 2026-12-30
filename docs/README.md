@@ -12,7 +12,7 @@ developer's customers) sign in to. To get it running, start with the
 | [`login-resolution.md`](./login-resolution.md) | How the sign-in screen is built from the project's public config: the resolution order and caching. |
 | [`social-sign-in.md`](./social-sign-in.md) | Social sign-in, linking an account, PKCE, the passkey recovery link. |
 | [`theming.md`](./theming.md) | Change colours, fonts and components. |
-| [`features.md`](./features.md) | The feature areas: Auth management, Profile / contact info, Communication preferences (rendered from Cloud's structure), Legal pages. With the route map. |
+| [`features.md`](./features.md) | The feature areas: Auth management, Profile / contact info, Communication preferences (rendered from Cloud's structure). With the route map. |
 | [`devops.md`](./devops.md) | The Docker image, running on a Node host, what to put in front of it. |
 | [`sdk-local-development.md`](./sdk-local-development.md) | Trying an SDK change before it is published. |
 | [`implementation-plan.md`](./implementation-plan.md), [`agreements.md`](./agreements.md), [`public-config-endpoint.md`](./public-config-endpoint.md), [`tasks/`](./tasks) | History: the build plan, design agreements and task notes. Some describe earlier designs. |

@@ -82,10 +82,6 @@ vi.mock('./socialApi', () => ({
   goTo: (url: string) => void calls.goTo.push(url),
 }));
 
-vi.mock('@/services/publicApi', () => ({
-  useGetLegalDocumentQuery: () => ({ data: { available: false } }),
-}));
-
 vi.mock('@/services/norbix', () => ({
   useLoginMutation: () => [vi.fn(), { isLoading: false, isError: false }],
   useChangePasswordMutation: () => [vi.fn(), { isLoading: false }],

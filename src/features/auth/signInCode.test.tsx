@@ -33,12 +33,6 @@ const calls = vi.hoisted(() => ({
   answers: [] as unknown[],
 }));
 
-vi.mock('@/services/publicApi', () => ({
-  useGetLegalDocumentQuery: (kind: string) => ({
-    data: { kind, body: '', available: false },
-  }),
-}));
-
 vi.mock('@/services/norbix', () => ({
   useLoginMutation: () => [
     (request: Record<string, unknown>) => {
