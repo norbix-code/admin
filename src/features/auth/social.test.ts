@@ -3,6 +3,7 @@
 // token) and the plain messages for the gateway's reasons and codes.
 import { describe, expect, it } from 'vitest';
 import {
+  mergeErrorMessage,
   apiHostRoot,
   callbackErrorMessage,
   providerLabel,
@@ -123,6 +124,25 @@ describe('readSocialCallback — /oauth/callback', () => {
   it('a code on a page started for a link is never a sign-in code', () => {
     expect(read('?via=google&link=1&code=c2&provider=google').kind).toBe(
       'link',
+    );
+  });
+
+  it('merge_required with a ticket is the merge step, with the provider and the masked e-mail', () => {
+    expect(
+      read(
+        '?via=google&error=merge_required&provider=google&ticket=tkt-1&email=o%2A%2A%2A%40example.com',
+      ),
+    ).toEqual({
+      kind: 'mergeRequired',
+      provider: 'google',
+      ticket: 'tkt-1',
+      email: 'o***@example.com',
+    });
+    // Without the ticket (a cut link) it is an ordinary error, worded to start again.
+    expect(read('?via=google&error=merge_required').kind).toBe('error');
+    // A link never has a merge step.
+    expect(read('?via=google&link=1&error=merge_required&ticket=t').kind).toBe(
+      'error',
     );
   });
 
@@ -296,5 +316,82 @@ describe('messages', () => {
     expect(socialErrorMessage(new Error('offline'), 'google')).toBe(
       'Could not finish with Google. Please try again.',
     );
+  });
+});
+
+describe('mergeErrorMessage — the password screen of the merge step', () => {
+  const refused = (code: string, meta: Record<string, string>) =>
+    Object.assign(new Error(code), {
+      status: code.endsWith('069') ? 401 : 400,
+      code,
+      fieldErrors: [{ errorCode: code, meta }],
+    });
+
+  it('a wrong password says how many tries are left; at 0 the person starts again', () => {
+    expect(
+      mergeErrorMessage(
+        refused('CM-ERRORS-MEMBERSHIP-069', {
+          Reason: 'wrong_password',
+          AttemptsLeft: '4',
+        }),
+        'google',
+      ),
+    ).toEqual({
+      message: 'That password is not right. 4 tries left.',
+      attemptsLeft: 4,
+      startOver: false,
+    });
+    expect(
+      mergeErrorMessage(
+        refused('CM-ERRORS-MEMBERSHIP-069', {
+          Reason: 'wrong_password',
+          AttemptsLeft: '1',
+        }),
+        'google',
+      ).message,
+    ).toBe('That password is not right. 1 try left.');
+    expect(
+      mergeErrorMessage(
+        refused('CM-ERRORS-MEMBERSHIP-069', {
+          Reason: 'wrong_password',
+          AttemptsLeft: '0',
+        }),
+        'google',
+      ),
+    ).toEqual({
+      message:
+        'That password is not right and this Google sign-in has been used up. Please start again.',
+      attemptsLeft: 0,
+      startOver: true,
+    });
+  });
+
+  it('a used-up or invalid ticket, a locked or blocked account: plain words and start again', () => {
+    expect(
+      mergeErrorMessage(
+        refused('CM-ERRORS-MEMBERSHIP-070', { Reason: 'ticket_invalid' }),
+        'google',
+      ),
+    ).toEqual({
+      message:
+        'This Google sign-in has expired or was already used. Please start again.',
+      startOver: true,
+    });
+    expect(
+      mergeErrorMessage(
+        refused('CM-ERRORS-MEMBERSHIP-054', { Reason: 'account_locked' }),
+        'google',
+      ).message,
+    ).toContain('locked');
+    expect(
+      mergeErrorMessage(
+        refused('CM-ERRORS-MEMBERSHIP-054', { Reason: 'user_blocked' }),
+        'google',
+      ).message,
+    ).toContain('cannot sign in');
+    expect(mergeErrorMessage(new Error('boom'), 'github')).toEqual({
+      message: 'Could not connect GitHub. Please try again.',
+      startOver: false,
+    });
   });
 });
