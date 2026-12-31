@@ -135,6 +135,13 @@ export function socialStartUrl(
 export type SocialCallback =
   | { kind: 'signIn'; provider: string; code: string }
   | { kind: 'link'; provider: string; code: string }
+  /**
+   * The merge step (gateway docs/tasks/social-merge-step.md): the provider
+   * proved an e-mail that a password account of this project has but never
+   * verified. The page asks for that account's password once and calls the
+   * merge route with the ticket. `email` is masked (`o***@example.com`).
+   */
+  | { kind: 'mergeRequired'; provider: string; ticket: string; email: string }
   | { kind: 'error'; error: string; provider: string; link: boolean }
   /**
    * The passkey recovery e-mail link (`#token=…`, recovery.ts). `token` is
@@ -151,6 +158,9 @@ export const CALLBACK_PARAM_NAMES = [
   'error',
   'via',
   'link',
+  // The merge step's one-time ticket and the masked e-mail it names.
+  'ticket',
+  'email',
   // The recovery link's one-time token (fragment). Old answers also carried
   // a session token here; it is never used, but never left in the address
   // bar either.
@@ -174,6 +184,10 @@ export function readSocialCallback(address: LinkAddress): SocialCallback {
   const provider = slugOf(get('provider') || get('via'));
   const link = get('intent') === 'link' || get('link') === '1';
   const error = get('error');
+  const ticket = get('ticket');
+  if (error === 'merge_required' && provider && ticket && !link) {
+    return { kind: 'mergeRequired', provider, ticket, email: get('email') };
+  }
   if (error) return { kind: 'error', error, provider, link };
 
   const code = get('code');
@@ -202,6 +216,9 @@ export function callbackErrorMessage(
   switch (error) {
     case 'email_in_use':
       return `This email already has an account. Sign in, then link ${name} from Security.`;
+    case 'merge_required':
+      // Without its ticket (an old or cut link) the step cannot run: start again.
+      return `This email already has an account. Start the ${name} sign-in again and enter that account's password when asked.`;
     case 'state_mismatch':
       return 'This sign-in was started in another browser or has expired. Please start again.';
     case 'return_url_not_allowed':
@@ -228,6 +245,88 @@ export function callbackErrorMessage(
 }
 
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** A value of the error's `context` (the SDK keeps it as `meta` on each field error). */
+function errorContextValue(err: unknown, key: string): string | undefined {
+  if (!err || typeof err !== 'object') return undefined;
+  const e = err as {
+    fieldErrors?: { meta?: Record<string, string | null> }[];
+    raw?: {
+      responseStatus?: {
+        errors?: { context?: Record<string, string | null> }[];
+      };
+    };
+  };
+  const fromSdk = e.fieldErrors?.map((f) => f.meta?.[key]).find((v) => v);
+  if (fromSdk) return fromSdk;
+  return (
+    e.raw?.responseStatus?.errors
+      ?.map((f) => f.context?.[key])
+      .find((v) => v) ?? undefined
+  );
+}
+
+/** What a refused merge means for the password screen. */
+export interface MergeRefusal {
+  /** The plain message to show. */
+  message: string;
+  /** Tries left on this ticket after a wrong password; undefined when the refusal is not about the password. */
+  attemptsLeft?: number;
+  /** The ticket is used up or invalid: the person has to start the sign-in again. */
+  startOver: boolean;
+}
+
+/**
+ * The plain words for a refused merge (gateway CM-ERRORS-MEMBERSHIP-069 / -070 /
+ * -054, docs/tasks/social-merge-step.md). A wrong password says how many tries
+ * are left; at 0, and for a used-up or invalid ticket, the screen sends the
+ * person back to the start.
+ */
+export function mergeErrorMessage(
+  err: unknown,
+  provider: string,
+  buttons: PublicSocialSignIn[] = [],
+): MergeRefusal {
+  const name = providerLabel(provider, buttons);
+  const reason = errorContextValue(err, 'Reason');
+  switch (socialErrorCode(err)) {
+    case 'CM-ERRORS-MEMBERSHIP-069': {
+      const left = Number(errorContextValue(err, 'AttemptsLeft') ?? '0');
+      const attemptsLeft = Number.isFinite(left) ? Math.max(0, left) : 0;
+      return attemptsLeft > 0
+        ? {
+            message: `That password is not right. ${attemptsLeft} ${attemptsLeft === 1 ? 'try' : 'tries'} left.`,
+            attemptsLeft,
+            startOver: false,
+          }
+        : {
+            message: `That password is not right and this ${name} sign-in has been used up. Please start again.`,
+            attemptsLeft: 0,
+            startOver: true,
+          };
+    }
+    case 'CM-ERRORS-MEMBERSHIP-070':
+      return {
+        message: `This ${name} sign-in has expired or was already used. Please start again.`,
+        startOver: true,
+      };
+    case 'CM-ERRORS-MEMBERSHIP-054':
+      return {
+        message:
+          reason === 'account_locked'
+            ? 'This account is locked after too many wrong passwords. Reset your password, then sign in with it.'
+            : reason === 'user_blocked'
+              ? 'This account cannot sign in. Please contact the site owner.'
+              : 'This project cannot sign you in yet. Please contact the site owner.',
+        startOver: true,
+      };
+    default:
+      return {
+        message: `Could not connect ${name}. Please try again.`,
+        startOver: false,
+      };
+  }
+}
 
 /** The gateway error code of a failed call (NorbixError or a raw body). */
 export function socialErrorCode(err: unknown): string | undefined {
@@ -259,7 +358,9 @@ export function socialErrorCode(err: unknown): string | undefined {
   ];
   const code = candidates.find((c) => c && /^CM-ERRORS-/.test(c));
   if (code) return code;
-  // 055 is the only 409 these routes answer.
+  // A 409 with no code: the link conflict (055) on the link calls; the merge
+  // step's 409 (068) comes with its code and never reaches this page's calls
+  // (the callback carries it in the address).
   if (e.status === 409) return 'CM-ERRORS-MEMBERSHIP-055';
   return undefined;
 }

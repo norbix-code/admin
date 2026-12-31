@@ -30,6 +30,9 @@ import type { EchoResponse } from '@/types/echo';
 
 const calls = vi.hoisted(() => ({
   exchange: [] as unknown[][],
+  merge: [] as unknown[][],
+  mergeAnswer: undefined as unknown,
+  mergeErrors: [] as unknown[],
   start: [] as unknown[][],
   finish: [] as unknown[][],
   goTo: [] as string[],
@@ -69,6 +72,12 @@ vi.mock('./socialApi', () => ({
     calls.exchange.push(args);
     if (calls.exchangeError) throw calls.exchangeError;
     return calls.exchangeAnswer;
+  },
+  mergeSocialSignIn: async (...args: unknown[]) => {
+    calls.merge.push(args);
+    const next = calls.mergeErrors.shift();
+    if (next) throw next;
+    return calls.mergeAnswer;
   },
   startLinkIdentity: async (...args: unknown[]) => {
     calls.start.push(args);
@@ -166,6 +175,9 @@ function renderAt(url: string, opts: Parameters<typeof makeStore>[0] = {}) {
 afterEach(() => {
   cleanup();
   calls.exchange = [];
+  calls.merge = [];
+  calls.mergeAnswer = undefined;
+  calls.mergeErrors = [];
   calls.start = [];
   calls.finish = [];
   calls.goTo = [];
@@ -351,6 +363,89 @@ describe('/oauth/callback', () => {
     ).toBeTruthy();
     expect(calls.exchange).toEqual([]);
     expect(calls.finish).toEqual([]);
+  });
+
+  it('merge_required: the password screen names the masked e-mail; the right password merges with the verifier and signs in; ticket and e-mail leave the address bar', async () => {
+    calls.mergeAnswer = { bearerToken: 'merged.jwt', userId: 'usr_social' };
+    window.sessionStorage.setItem(SIGN_IN_KEY, VERIFIER);
+    const store = renderAt(
+      '/oauth/callback?via=google&error=merge_required&provider=google&ticket=tkt-1&email=o%2A%2A%2A%40example.com',
+    );
+
+    expect(
+      await screen.findByText('This e-mail already has an account'),
+    ).toBeTruthy();
+    expect(screen.getByText('o***@example.com')).toBeTruthy();
+    expect(window.location.search).toBe('');
+    expect(window.sessionStorage.getItem(SIGN_IN_KEY)).toBeNull();
+    expect(calls.exchange).toEqual([]);
+
+    fireEvent.change(screen.getByLabelText('Password'), {
+      target: { value: 'Memonerd-Pass-2026!' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Connect Google' }));
+
+    expect(await screen.findByText('Home screen')).toBeTruthy();
+    expect(calls.merge).toEqual([
+      ['google', 'tkt-1', 'Memonerd-Pass-2026!', VERIFIER],
+    ]);
+    expect(store.getState().auth.token).toBe('merged.jwt');
+    expect(store.getState().auth.userId).toBe('usr_social');
+  });
+
+  it('merge_required: a wrong password shows the tries left and keeps the field; the last wrong one sends the person back to the start', async () => {
+    const wrong = (left: string) =>
+      Object.assign(new Error('CM-ERRORS-MEMBERSHIP-069'), {
+        status: 401,
+        code: 'CM-ERRORS-MEMBERSHIP-069',
+        fieldErrors: [
+          {
+            errorCode: 'CM-ERRORS-MEMBERSHIP-069',
+            meta: { Reason: 'wrong_password', AttemptsLeft: left },
+          },
+        ],
+      });
+    calls.mergeErrors = [wrong('4'), wrong('0')];
+    const store = renderAt(
+      '/oauth/callback?via=google&error=merge_required&provider=google&ticket=tkt-1&email=o%2A%2A%2A%40example.com',
+    );
+
+    fireEvent.change(await screen.findByLabelText('Password'), {
+      target: { value: 'nope' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Connect Google' }));
+    expect(
+      await screen.findByText('That password is not right. 4 tries left.'),
+    ).toBeTruthy();
+    expect(screen.getByLabelText('Password')).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText('Password'), {
+      target: { value: 'nope again' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Connect Google' }));
+    expect(
+      await screen.findByText(
+        'That password is not right and this Google sign-in has been used up. Please start again.',
+      ),
+    ).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Start again' })).toBeTruthy();
+    expect(screen.queryByLabelText('Password')).toBeNull();
+    // No verifier was kept for this start: the call goes without one.
+    expect(calls.merge).toEqual([
+      ['google', 'tkt-1', 'nope', undefined],
+      ['google', 'tkt-1', 'nope again', undefined],
+    ]);
+    expect(store.getState().auth.token).toBeNull();
+  });
+
+  it('merge_required without its ticket (a cut link): a plain message and the sign-in button', async () => {
+    renderAt('/oauth/callback?via=google&error=merge_required');
+    expect(
+      await screen.findByText(
+        "This email already has an account. Start the Google sign-in again and enter that account's password when asked.",
+      ),
+    ).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Sign in' })).toBeTruthy();
   });
 
   it('email_in_use: sign in, then link the provider from Security', async () => {

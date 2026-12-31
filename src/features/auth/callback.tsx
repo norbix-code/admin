@@ -19,6 +19,7 @@ import {
   type SocialCallback,
 } from './social';
 import { exchangeSocialCode, finishLinkIdentity } from './socialApi';
+import { SocialMergeStep } from './socialMerge';
 import { clearPkceVerifier, takePkceVerifier } from './pkce';
 import {
   consumeRecoveryLink,
@@ -69,6 +70,13 @@ export function OAuthCallback() {
   );
   // A code works once: StrictMode runs effects twice, the ref keeps one call.
   const started = useRef(false);
+  // The merge step needs the PKCE verifier of the start: taken once here (out
+  // of sessionStorage), handed to the password screen, never left behind.
+  const [mergeVerifier] = useState<string | undefined>(() =>
+    answer.kind === 'mergeRequired'
+      ? takePkceVerifier('signIn', answer.provider)
+      : undefined,
+  );
 
   useEffect(() => {
     removeFromAddressBar(location, window.history, ...CALLBACK_PARAM_NAMES);
@@ -147,7 +155,14 @@ export function OAuthCallback() {
 
   return (
     <AuthLayout brandName={branding?.displayName} logoUrl={branding?.logoUrl}>
-      {failure ? (
+      {answer.kind === 'mergeRequired' ? (
+        <SocialMergeStep
+          provider={answer.provider}
+          ticket={answer.ticket}
+          email={answer.email}
+          codeVerifier={mergeVerifier}
+        />
+      ) : failure ? (
         <>
           <Alert kind="error">{failure}</Alert>
           <div className="mt-6 flex justify-center">
@@ -187,6 +202,7 @@ function firstMessage(
 ): string | null {
   switch (answer.kind) {
     case 'signIn':
+    case 'mergeRequired':
       return null;
     case 'link':
       return signedIn

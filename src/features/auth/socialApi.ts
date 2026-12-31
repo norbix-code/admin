@@ -27,6 +27,24 @@ export const exchangeSocialCode = (
   });
 
 /**
+ * The merge step (gateway docs/tasks/social-merge-step.md): the ticket from
+ * `error=merge_required` and the existing account's password, with the PKCE
+ * verifier of the start (pkce.ts). Answers the bearer JWT like the exchange.
+ * The SDK sends no credentials on it.
+ */
+export const mergeSocialSignIn = (
+  provider: string,
+  ticket: string,
+  password: string,
+  codeVerifier?: string,
+): Promise<SocialSignInResult> =>
+  getNorbixClient().api.auth.mergeSocialSignIn(provider, {
+    ticket,
+    password,
+    codeVerifier,
+  });
+
+/**
  * Signed in, for yourself: the provider page to send the browser to. The
  * PKCE challenge binds the link code to this tab.
  */
